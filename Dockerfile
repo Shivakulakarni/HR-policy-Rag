@@ -1,31 +1,21 @@
 # this is a python image
-FROM python:3.11-slim  
+FROM python:3.11-slim
 
-# use uv for venv
+# use uv for fast installs
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# make a dir for a code
 WORKDIR /app
 
-# pull the req
 COPY requirements.txt .
-
-# run the req file 
 RUN uv pip install --system --no-cache -r requirements.txt
 
-# copy my code
+COPY . .
 
-COPY . . 
-
-# expose where your app will run 
-# PORT MAPPING 
+# Ensure runtime directories are writable when running as non-root (e.g. UID 1000 on HF Spaces)
+ENV HOME=/tmp
+RUN mkdir -p /app/logs /app/data/uploads /app/qdrant_storage && \
+    chmod -R 777 /app/logs /app/data /app/qdrant_storage
 
 EXPOSE 8501
 
-# how to run my app 
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0"]
-
-
-
-
-
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
