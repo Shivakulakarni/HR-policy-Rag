@@ -12,16 +12,12 @@ LangSmith as a Dataset + Experiment,
 so quality can be compared across
 runs (after a prompt change, a new model, a new guardrail, etc).
 
-The judge model is routed through Portkey too,
-using the same slug as
-the main app's LLM (gateway.py's PRIMARY_PROVIDER) 
-but a different
-underlying model (JUDGE_MODEL_NAME) - 
-so it isn't grading its own
-output verbatim, without needing a second slug set up.
+The judge model uses Groq directly with a distinct model
+(JUDGE_MODEL_NAME) so it isn't grading its own output verbatim.
 """
 
 
+from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langsmith import Client
 from openevals.llm import create_llm_as_judge
@@ -57,14 +53,25 @@ TEST_CASES = [
 ]
 
 
-JUDGE_MODEL_NAME = "openai/gpt-oss-20b"
+JUDGE_MODEL_NAME = "openai/gpt-oss-120b"
 
 
 # making  a judge llm
 
 def _get_judge_llm() -> ChatGroq:
     """Return a judge model using Groq directly."""
-    return ChatGroq(api_key=config.GROQ_API_KEY, model=JUDGE_MODEL_NAME)
+    return ChatGroq(api_key=config.GROQ_API_KEY, model=JUDGE_MODEL_NAME, temperature=0)
+
+
+def _call_judge_with_retry(judge_fn, max_retries: int = 2, **kwargs):
+    """Retry transient Groq tool_use_failed errors when scoring with structured output."""
+    for attempt in range(max_retries + 1):
+        try:
+            return judge_fn(**kwargs)
+        except BadRequestError as exc:
+            if "tool_use_failed" not in str(exc) or attempt == max_retries:
+                raise
+            logger.warning("Judge tool_use_failed; retrying (attempt %d/%d)", attempt + 1, max_retries)
     
 # if dataset is there reuse it , if not create a new dataset 
 # question paper 
@@ -115,11 +122,20 @@ def run_evaluation():
         return {"answer": answer, "context": context}
 
     # giving marks 
-    correctness_evaluator = create_llm_as_judge(
+    correctness_judge = create_llm_as_judge(
         prompt=CORRECTNESS_PROMPT,
         feedback_key="correctness",
         judge=_get_judge_llm(),
     )
+
+    def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict, **kwargs) -> dict:
+        """Check the answer matches the reference answer."""
+        return _call_judge_with_retry(
+            correctness_judge,
+            inputs=inputs,
+            outputs=outputs,
+            reference_outputs=reference_outputs,
+        )
 
     groundedness_judge = create_llm_as_judge(
         prompt=RAG_GROUNDEDNESS_PROMPT,
@@ -129,7 +145,11 @@ def run_evaluation():
 
     def groundedness_evaluator(outputs: dict, **kwargs) -> dict:
         """Check the answer is supported by the retrieved context, not invented."""
-        return groundedness_judge(outputs={"answer": outputs["answer"]}, context=outputs["context"])
+        return _call_judge_with_retry(
+            groundedness_judge,
+            outputs={"answer": outputs["answer"]},
+            context=outputs["context"],
+        )
 
     logger.info("Running evaluation against dataset '%s'", DATASET_NAME)
     return client.evaluate(
@@ -137,6 +157,6 @@ def run_evaluation():
         data=dataset.name,
         evaluators=[correctness_evaluator,
                 groundedness_evaluator],
-        experiment_prefix="hr-policy-evalzz",
+        experiment_prefix="hr-policy-eval",
         description="HR policy assistant correctness + groundedness evaluation",
     )

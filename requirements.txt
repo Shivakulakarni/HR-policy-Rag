@@ -38,3 +38,8 @@ langchain-openai
 # evaluations 
 
 openevals
+
+# document parsing
+
+pypdf
+python-docx

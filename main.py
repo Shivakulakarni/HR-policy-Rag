@@ -31,8 +31,8 @@ def main():
         print("ANSWER:", answer)
         print("=" * 60)
         print()
-        
-        logger.info("=== CLI run finished ===")
+
+    logger.info("=== CLI run finished ===")
 
 
 if __name__ == "__main__":

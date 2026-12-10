@@ -22,11 +22,14 @@ env/
 
 # --- Local vector store (migrated to Qdrant Cloud) ---
 data/faiss_index/
+qdrant_storage/
 
 # --- Runtime output ---
 logs/
 *.log
 .playwright-mcp/
+data/*.db
+data/uploads/
 
 # --- OS / editor cruft ---
 .DS_Store

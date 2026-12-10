@@ -11,7 +11,9 @@ message instead of continuing.
 # imports
 
 import json
+import time
 
+from groq import APIStatusError
 from langchain_groq import ChatGroq
 
 from hr_assistant import config
@@ -27,13 +29,20 @@ REFUSAL_MESSAGE = "Sorry, I can't help with that request."
 
 # private varibales , private methods 
 
-# assignment , you will use portkey gateway to replay chatgroq from guardllm
+_guard_llm: ChatGroq | None = None
 
-_guard_llm = ChatGroq(
-    model=config.GUARD_MODEL_NAME,
-    temperature=0,
-    model_kwargs={"response_format": {"type": "json_object"}},
-)
+
+def _get_guard_llm() -> ChatGroq:
+    """Lazily initialize and return the Groq guard model."""
+    global _guard_llm
+    if _guard_llm is None:
+        _guard_llm = ChatGroq(
+            api_key=config.GROQ_API_KEY,
+            model=config.GUARD_MODEL_NAME,
+            temperature=0,
+            model_kwargs={"response_format": {"type": "json_object"}},
+        )
+    return _guard_llm
 
 
 
@@ -111,15 +120,40 @@ EXAMPLES
 
 # check safety 
 
+def _invoke_guard_with_retry(messages: list[dict[str, str]], max_retries: int = 3):
+    """Invoke the guard model, retrying on Groq TPM rate-limit errors (413/429)."""
+    guard_llm = _get_guard_llm()
+    for attempt in range(max_retries + 1):
+        try:
+            return guard_llm.invoke(messages)
+        except APIStatusError as exc:
+            is_rate_limit = exc.status_code in (413, 429) and "rate_limit" in str(exc).lower()
+            if not is_rate_limit or attempt == max_retries:
+                raise
+            wait_seconds = 25 * (attempt + 1)
+            logger.warning(
+                "Guard model hit rate limit (%s); retrying in %ds (attempt %d/%d)",
+                exc.status_code,
+                wait_seconds,
+                attempt + 1,
+                max_retries,
+            )
+            time.sleep(wait_seconds)
+
+
 def _check_safety(text: str, policy: str) -> tuple[bool, str]:
     """Return (is_safe, reason) for the given text under the given policy."""
-    response = _guard_llm.invoke(
+    response = _invoke_guard_with_retry(
         [
             {"role": "system", "content": policy},
             {"role": "user", "content": text},
         ]
     )
-    result = json.loads(response.content)
+    try:
+        result = json.loads(response.content)
+    except (json.JSONDecodeError, TypeError, AttributeError) as exc:
+        logger.warning("Guard model returned invalid JSON (%s): %r", exc, getattr(response, "content", None))
+        return False, "Safety check failed due to invalid guard response."
     is_safe = result.get("violation", 0) == 0
     reason = result.get("rationale", "")
     return is_safe, reason

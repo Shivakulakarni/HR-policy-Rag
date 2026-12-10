@@ -9,5 +9,5 @@ logger = get_logger(__name__)
 
 def get_llm():
     """Return a Groq chat model. Reads GROQ_API_KEY from the environment."""
-    logger.info("Initializing LLM via Portkey")
+    logger.info("Initializing LLM via Groq")
     return get_gateway_llm()

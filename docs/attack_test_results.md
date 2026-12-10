@@ -1,8 +1,7 @@
 # Attack test results (for class demo)
 
-Companion to [03_prompt_guard.md](03_prompt_guard.md) (*how* the
-guardrails work) and [prompts.md](prompts.md) (copy-paste versions of
-these same prompts). This doc is *why* they matter — every scenario we
+Companion to [hr_assistant/guardrails.py](../hr_assistant/guardrails.py) (*how* the
+guardrails work) and [tests/test_guardrails.py](../tests/test_guardrails.py) (reproducible guardrail tests). This doc is *why* they matter — every scenario we
 actually ran, in order, with the real answer the app gave and the
 verdict. Nothing here is theoretical; every quoted answer is
 copy-pasted from an actual run.

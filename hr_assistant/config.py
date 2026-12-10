@@ -33,7 +33,11 @@ LANGSMITH_PROJECT = os.getenv("LANGSMITH_PROJECT")
 ## DEFINE PATH - DATA / VECTOR STORE 
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_FILE_PATH = os.path.join(BASE_DIR, "data", "hr_policy.txt")
+DATA_DIR = os.path.join(BASE_DIR, "data")
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+DATA_FILE_PATH = os.path.join(DATA_DIR, "hr_policy.txt")
+CHAT_DB_PATH = os.getenv("CHAT_DB_PATH", os.path.join(DATA_DIR, "chat_history.db"))
+SUPPORTED_EXTENSIONS = (".txt", ".md", ".pdf", ".docx")
 
 ## VECTORE STORES 
 
@@ -43,6 +47,7 @@ DATA_FILE_PATH = os.path.join(BASE_DIR, "data", "hr_policy.txt")
 
 QDRANT_URL = os.getenv("QDRANT_URL")
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
+QDRANT_PATH = os.getenv("QDRANT_PATH")
 QDRANT_COLLECTION_NAME = os.getenv("QDRANT_COLLECTION_NAME", "hr_policy")
 
 ## MODELS 
@@ -64,9 +69,9 @@ TOP_K_RESULTS = 3
 ## SYSTEM INSTRUCTIONS 
 
 SYSTEM_PROMPT = (
-    "You are a friendly HR assistant. Always use the search_hr_policy tool to look up "
-    "facts before answering. If the answer isn't in the search results, say you don't know "
-    "instead of guessing."
+    "You are a friendly, accurate HR assistant. Always use the search_hr_policy tool to look up "
+    "facts before answering. When answering, reference the source document name returned by the tool. "
+    "If the answer isn't in the search results, say you don't know instead of guessing."
 )
 
 
@@ -76,7 +81,8 @@ def check_api_keys() -> None:
         raise ValueError("Missing GROQ_API_KEY. Please add it to your .env file.")
     if not JINA_API_KEY:
         raise ValueError("Missing JINA_API_KEY. Please add it to your .env file.")
-    if not QDRANT_URL or not QDRANT_API_KEY:
-        raise ValueError("Missing QDRANT_URL/QDRANT_API_KEY. Please add them to your .env file.")
-    if not PORTKEY_API_KEY:
-        raise ValueError("Missing PORTKEY_API_KEY. Please add it to your .env file.")
+    if not QDRANT_PATH:
+        if not QDRANT_URL:
+            raise ValueError("Missing QDRANT_URL (or QDRANT_PATH). Please add it to your .env file.")
+        if QDRANT_URL.startswith("https://") and not QDRANT_API_KEY:
+            raise ValueError("Missing QDRANT_API_KEY for Qdrant Cloud. Please add it to your .env file.")

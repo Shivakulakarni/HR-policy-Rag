@@ -4,13 +4,19 @@
 .env.example
 
 # Local dev venv and Python cache - not needed inside the container.
+ragenv/
 rbemv/
 basicragenv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Generated at runtime, not part of the app itself.
 logs/
+.playwright-mcp/
+qdrant_storage/
+data/*.db
+data/uploads/
 
 # Not needed to run the app.
 .git/
