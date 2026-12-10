@@ -26,6 +26,7 @@ data/faiss_index/
 # --- Runtime output ---
 logs/
 *.log
+.playwright-mcp/
 
 # --- OS / editor cruft ---
 .DS_Store

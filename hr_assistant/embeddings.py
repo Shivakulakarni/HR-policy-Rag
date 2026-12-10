@@ -1,6 +1,7 @@
 """Step 3: turn text into numbers (vectors) using Jina."""
 
 
+# pyrefly: ignore [missing-import]
 from langchain_community.embeddings import JinaEmbeddings
 
 from hr_assistant import config 

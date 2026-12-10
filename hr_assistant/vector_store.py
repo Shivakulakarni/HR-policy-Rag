@@ -1,7 +1,9 @@
 """Step 4: store chunk embeddings in Qdrant Cloud so we can search them later."""
 
 
+# pyrefly: ignore [missing-import]
 from langchain_qdrant import QdrantVectorStore
+# pyrefly: ignore [missing-import]
 from qdrant_client import QdrantClient
 
 from hr_assistant import config

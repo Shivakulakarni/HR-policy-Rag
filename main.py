@@ -3,6 +3,10 @@
 Run with:  python main.py
 """
 
+import sys
+import io
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+
 from hr_assistant.pipeline import ask , build_hr_assistant
 from hr_assistant.logger import get_logger
 logger = get_logger(__name__)
