@@ -269,7 +269,15 @@ def submit_question(agent, thread_id: str, question: str) -> None:
     chat_store.append_message(thread_id, "assistant", answer, citations=citations)
 
 
-agent = get_agent()
+try:
+    agent = get_agent()
+except ValueError as exc:
+    st.error(
+        f"Configuration error: {exc}\n\n"
+        "On Streamlit Community Cloud, open **Manage app → Settings → Secrets** and add "
+        "`GROQ_API_KEY`, `JINA_API_KEY`, and `QDRANT_PATH = \"qdrant_storage\"` (or `QDRANT_URL` + `QDRANT_API_KEY`)."
+    )
+    st.stop()
 active_thread_id = _ensure_active_thread()
 
 if "pending_question" not in st.session_state:

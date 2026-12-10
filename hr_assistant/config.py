@@ -1,10 +1,29 @@
 """All settings for the app live here, in one place."""
 
 
-import os 
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _sync_streamlit_secrets_to_env() -> None:
+    """Populate os.environ from Streamlit Cloud st.secrets when available."""
+    try:
+        import streamlit as st
+
+        for key, value in st.secrets.items():
+            if isinstance(value, dict):
+                for sub_key, sub_val in value.items():
+                    if sub_val is not None:
+                        os.environ.setdefault(str(sub_key), str(sub_val))
+            elif value is not None:
+                os.environ.setdefault(str(key), str(value))
+    except Exception:
+        pass
+
+
+_sync_streamlit_secrets_to_env()
 
 ## ENV VAR / SECRET - LLMS 
 
