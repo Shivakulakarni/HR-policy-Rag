@@ -91,34 +91,55 @@ class GuardrailsUnitTests(unittest.TestCase):
         self.assertEqual(answer, guardrails.REFUSAL_MESSAGE)
 
     def test_check_api_keys_does_not_require_portkey(self):
-        with (
-            patch.object(config, "GROQ_API_KEY", "gsk-test"),
-            patch.object(config, "JINA_API_KEY", "jina-test"),
-            patch.object(config, "QDRANT_URL", "https://example.qdrant.io"),
-            patch.object(config, "QDRANT_API_KEY", "qdrant-test"),
-            patch.object(config, "QDRANT_PATH", None),
-            patch.object(config, "PORTKEY_API_KEY", None),
-        ):
-            config.check_api_keys()
+        try:
+            with (
+                patch.object(config, "load_dotenv"),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GROQ_API_KEY": "gsk-test",
+                        "JINA_API_KEY": "jina-test",
+                        "QDRANT_URL": "https://example.qdrant.io",
+                        "QDRANT_API_KEY": "qdrant-test",
+                    },
+                    clear=True,
+                ),
+            ):
+                config.check_api_keys()
+        finally:
+            config.refresh_settings()
 
     def test_check_api_keys_allows_local_qdrant_http_and_path(self):
-        with (
-            patch.object(config, "GROQ_API_KEY", "gsk-test"),
-            patch.object(config, "JINA_API_KEY", "jina-test"),
-            patch.object(config, "QDRANT_URL", "http://localhost:6333"),
-            patch.object(config, "QDRANT_API_KEY", None),
-            patch.object(config, "QDRANT_PATH", None),
-        ):
-            config.check_api_keys()
+        try:
+            with (
+                patch.object(config, "load_dotenv"),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GROQ_API_KEY": "gsk-test",
+                        "JINA_API_KEY": "jina-test",
+                        "QDRANT_PATH": "qdrant_storage",
+                    },
+                    clear=True,
+                ),
+            ):
+                config.check_api_keys()
 
-        with (
-            patch.object(config, "GROQ_API_KEY", "gsk-test"),
-            patch.object(config, "JINA_API_KEY", "jina-test"),
-            patch.object(config, "QDRANT_URL", None),
-            patch.object(config, "QDRANT_API_KEY", None),
-            patch.object(config, "QDRANT_PATH", "qdrant_storage"),
-        ):
-            config.check_api_keys()
+            with (
+                patch.object(config, "load_dotenv"),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GROQ_API_KEY": "gsk-test",
+                        "JINA_API_KEY": "jina-test",
+                        "QDRANT_URL": "http://localhost:6333",
+                    },
+                    clear=True,
+                ),
+            ):
+                config.check_api_keys()
+        finally:
+            config.refresh_settings()
 
 
 @unittest.skipUnless(os.getenv("RUN_LIVE_TESTS") == "1", "Set RUN_LIVE_TESTS=1 to run live Groq guardrail checks")
